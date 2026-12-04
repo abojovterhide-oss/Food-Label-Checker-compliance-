@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Label Compliance Checker (Nigeria)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+
+:root{
+  --ink:#16202a; --brand:#1d3557; --accent:#e9b44c; --paper:#f6f7f9; --card:#fff; --line:#d5dae1;
+  --ok:#1b7a43; --okbg:#e4f4ea; --bad:#b3261e; --badbg:#fbe9e7; --note:#7a5a00; --notebg:#fff4d6;
+  --font:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ============ 2. LAYOUT ============ */
+header{background:var(--brand);color:#fff;padding:2rem 1.25rem 2.25rem}
+header div,main{max-width:64rem;margin:auto}
+header h1{font-size:clamp(1.8rem,6vw,3rem);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+header p{margin-top:.6rem;max-width:40rem;opacity:.92}
+main{padding:1.25rem;display:grid;gap:1.25rem}
+@media(min-width:860px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1.1rem}
+.card h2{font-size:1.2rem;font-weight:800;margin-bottom:.4rem}
+.hint{font-size:.88rem;opacity:.75;margin-bottom:.6rem}
+
+/* ============ 3. FORM ============ */
+label.f{display:block;font-weight:600;font-size:.92rem;margin-top:.8rem}
+input[type=text],select,textarea{width:100%;border:1px solid var(--ink);border-radius:.4rem;padding:.5rem;background:#fff;margin-top:.2rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;margin-top:.55rem;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+button{border:0;border-radius:.5rem;padding:.65rem 1.2rem;font-weight:800;cursor:pointer}
+.go{background:var(--brand);color:#fff}
+.alt{background:#fff;border:2px solid var(--brand);color:var(--brand)}
+
+/* ============ 4. RESULTS ============ */
+.score{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.big{font-size:2.6rem;font-weight:800;line-height:1}
+.bar{flex:1;min-width:10rem;height:.9rem;background:var(--line);border-radius:1rem;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--ok)}
+.res{margin-top:.7rem;border-left:6px solid;border-radius:.3rem;padding:.6rem .8rem}
+.res.bad{border-color:var(--bad);background:var(--badbg)}
+.res.ok{border-color:var(--ok);background:var(--okbg)}
+.res.note{border-color:var(--accent);background:var(--notebg)}
+.res b{display:block}
+.res small{display:block;opacity:.8}
+.tag{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.bad .tag{color:var(--bad)} .ok .tag{color:var(--ok)} .note .tag{color:var(--note)}
+.disc{font-size:.85rem;opacity:.8}
+@media print{header,.card:not(#report),.row{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Food Label Compliance Checker</h1>
+    <p>Check a pre-packaged food label against the main NAFDAC labelling requirements for Nigeria. Fill in what your label shows, and get a list of what is missing and how to fix it.</p>
+  </div>
+</header>
+
+<main>
+  <div class="cols">
+
+    <!-- ===== PANEL A: ABOUT THE PRODUCT ===== -->
+    <section class="card" aria-labelledby="ha">
+      <h2 id="ha">1. About the product</h2>
+      <p class="hint">These answers decide which rules apply to your label.</p>
+
+      <label class="f" for="pname">Product name</label>
+      <input type="text" id="pname" placeholder="e.g. Zobo Drink">
+
+      <label class="f" for="ptype">What form is the product?</label>
+      <select id="ptype">
+        <option value="solid">Solid food (or ice)</option>
+        <option value="liquid">Liquid food, drink or water</option>
+        <option value="semi">Semi-solid or thick (paste, sauce, yogurt)</option>
+      </select>
+
+      <label class="f" for="ingr">Ingredients (as printed on the label)</label>
+      <textarea id="ingr" rows="3" placeholder="Water, sugar, hibiscus calyces, ginger…"></textarea>
+
+      <p class="hint" style="margin-top:.9rem">Tick everything that applies:</p>
+      <label class="chk"><input type="checkbox" id="single"> It is a single-ingredient food (e.g. plain salt, plain groundnut oil)</label>
+      <label class="chk"><input type="checkbox" id="frozen"> It is sold frozen</label>
+      <label class="chk"><input type="checkbox" id="irr"> It, or an ingredient, was treated with ionizing radiation</label>
+      <label class="chk"><input type="checkbox" id="multi"> It is a multi-unit pack (a box holding several smaller packs)</label>
+      <label class="chk"><input type="checkbox" id="drain"> It is packed in liquid that is poured away (e.g. beans in water)</label>
+      <label class="chk"><input type="checkbox" id="exempt"> It is fresh fruit or veg, unpeeled tubers, plain non-iodized salt, plain sugar, vinegar, or a baked good/pastry</label>
+    </section>
+
+    <!-- ===== PANEL B: WHAT THE LABEL SHOWS ===== -->
+    <section class="card" aria-labelledby="hb">
+      <h2 id="hb">2. What your label shows</h2>
+      <p class="hint">Type exactly what is printed. Dates must be DD/MM/YYYY.</p>
+
+      <label class="f" for="net">Net content</label>
+      <input type="text" id="net" placeholder="e.g. 500ml  or  250g">
+      <label class="f" for="dom">Date of manufacture</label>
+      <input type="text" id="dom" placeholder="DD/MM/YYYY">
+      <label class="f" for="bbd">Best before date</label>
+      <input type="text" id="bbd" placeholder="DD/MM/YYYY">
+      <label class="f" for="reg">NAFDAC registration number</label>
+      <input type="text" id="reg" placeholder="Number from your certificate">
+
+      <p class="hint" style="margin-top:.9rem">Tick what is clearly printed on the label:</p>
+      <label class="chk"><input type="checkbox" id="c_name"> Product name on the main (front) panel, describing what the food really is</label>
+      <label class="chk"><input type="checkbox" id="c_claims"> Nothing on the label is misleading (false health or safety claims)</label>
+      <label class="chk"><input type="checkbox" id="c_order"> Ingredients are listed from the largest amount to the smallest by weight</label>
+      <label class="chk"><input type="checkbox" id="c_allergen"> Allergens are clearly pointed out (e.g. “Contains: milk, soy”)</label>
+      <label class="chk"><input type="checkbox" id="c_maker"> Name and address of manufacturer, packer or importer</label>
+      <label class="chk"><input type="checkbox" id="c_batch"> Batch number</label>
+      <label class="chk"><input type="checkbox" id="c_store"> Storage conditions</label>
+      <label class="chk"><input type="checkbox" id="c_eng"> All required information is in English</label>
+      <label class="chk"><input type="checkbox" id="c_dir"> Directions for use (tick if the product needs none)</label>
+      <label class="chk"><input type="checkbox" id="c_nutri"> Nutrition information panel</label>
+      <label class="chk"><input type="checkbox" id="c_bar"> Barcode</label>
+      <label class="chk"><input type="checkbox" id="c_frozen"> The form of freezing is stated (only if frozen)</label>
+      <label class="chk"><input type="checkbox" id="c_irr"> Irradiation statement and symbol near the name (only if irradiated)</label>
+      <label class="chk"><input type="checkbox" id="c_multi"> Outer pack shows number of units, net content of each, and total; dates are on outer and inner packs (only if multi-unit)</label>
+      <label class="chk"><input type="checkbox" id="c_drain"> Weight of the food without the liquid is stated (only if packed in liquid)</label>
+    </section>
+  </div>
+
+  <div class="row" style="margin-top:0">
+    <button class="go" id="check">Check my label</button>
+    <button class="alt" id="example">Load an example label with mistakes</button>
+    <button class="alt" id="clear">Clear</button>
+  </div>
+
+  <!-- ===== RESULTS ===== -->
+  <section class="card" id="report" aria-live="polite" aria-labelledby="hr" hidden>
+    <h2 id="hr">Results</h2>
+    <div class="score"><span class="big" id="scoretxt"></span><div class="bar"><span id="scorebar"></span></div></div>
+    <div id="results"></div>
+    <div class="row">
+      <button class="alt" id="copy">Copy report</button>
+      <button class="alt" id="print">Print</button>
+      <span id="copymsg" class="disc" role="status"></span>
+    </div>
+  </section>
+
+  <p class="disc">This tool is a guide based on published summaries of the NAFDAC Pre-Packaged Food (Labelling) Regulations.</p>
+</main>
+
+<script>
+/* =====================================================================
+   HOW THIS WORKS (read top to bottom)
+   1. RULES: a list of checks. Each rule says when it applies and how it passes.
+   2. readForm(): collects everything the user typed or ticked into one object.
+   3. runChecks(): runs every rule that applies and sorts the results.
+   4. render(): draws the score and the result cards.
+   To add a rule for a client, add one object to RULES. Nothing else changes.
+   ===================================================================== */
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------- HELPERS ---------- */
+// Strict DD/MM/YYYY parser. Returns a Date, or null if the text is not a real date.
+function parseDMY(text) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(y, mo - 1, d);
+  // new Date("31/02") rolls over to March, so confirm the parts still match
+  return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d ? date : null;
+}
+
+// Common allergen words (based on the widely used Codex list). A helper, not a complete legal list.
+const ALLERGENS = {
+  "Milk": /\b(milk|cheese|butter|cream|whey|lactose|casein|yogh?urt)\b/i,
+  "Egg": /\beggs?\b/i,
+  "Peanut": /\b(peanuts?|groundnuts?)\b/i,
+  "Soy": /\b(soy|soya|soybeans?)\b/i,
+  "Cereals with gluten": /\b(wheat|flour|gluten|barley|rye|oats?)\b/i,
+  "Fish": /\bfish\b/i,
+  "Shellfish": /\b(shrimps?|prawns?|crayfish|crabs?|lobsters?|shellfish)\b/i,
+  "Tree nuts": /\b(almonds?|cashews?|walnuts?|hazelnuts?|pistachios?|tree nuts?)\b/i,
+  "Sesame": /\bsesame\b/i
+};
+
+/* ---------- 1. RULES ----------
+   id       : short name
+   title    : what the rule asks for
+   applies  : function(form) returns true if the rule is relevant to this product
+   test     : function(form) returns null when it passes, or a string explaining the problem
+   fix      : advice shown when the rule fails                                              */
+const RULES = [
+  { id: "name", title: "Product name on the front panel",
+    applies: () => true,
+    test: (f) => f.c_name ? null : "The name must appear on the principal display panel and describe the true nature of the food, not a vague generic name.",
+    fix: "Put the product name boldly on the front. If you use a brand name, add the product type underneath (e.g. “ZOBO DRINK, hibiscus beverage”)." },
+
+  { id: "claims", title: "No misleading name or claims",
+    applies: () => true,
+    test: (f) => f.c_claims ? null : "Confirm that the label gives no false impression about the food’s nature, quality or safety.",
+    fix: "Remove claims you cannot prove (e.g. “cures”, “100% safe”) and avoid wording that encourages unhealthy eating by children." },
+
+  { id: "ingr", title: "List of ingredients",
+    applies: () => true,
+    test: (f) => f.ingr ? null : "No ingredient list entered.",
+    fix: "List every ingredient. Where an ingredient is itself a mixture, show its parts in brackets, and include added water." },
+
+  { id: "order", title: "Ingredients in order of weight",
+    applies: (f) => !!f.ingr,
+    test: (f) => f.c_order ? null : "Ingredients should be listed from the largest to the smallest amount by weight.",
+    fix: "Re-order the list so the heaviest ingredient comes first." },
+
+  { id: "allergen", title: "Allergens clearly shown",
+    applies: () => true,
+    test: (f) => {
+      const found = Object.keys(ALLERGENS).filter((k) => ALLERGENS[k].test(f.ingr));
+      f.foundAllergens = found;
+      if (found.length && !f.c_allergen) return `Your ingredients mention: ${found.join(", ")}. These must be clearly indicated.`;
+      return null;
+    },
+    fix: "Add a clear “Contains: …” line (or highlight the allergen in the ingredient list)." },
+
+  { id: "net", title: "Net content with the right unit",
+    applies: () => true,
+    test: (f) => {
+      if (!f.net) return "Net content is missing.";
+      const vol = /\d\s*(ml|cl|l|litres?|liters?)\b/i.test(f.net);
+      const wt = /\d\s*(g|kg|grams?|kilograms?)\b|\d\s*(pcs?|pieces|count|sachets?)\b/i.test(f.net);
+      if (f.ptype === "liquid" && !vol) return `“${f.net}” does not look like a volume. Liquids and water must show volume (ml or L).`;
+      if (f.ptype === "solid" && !wt) return `“${f.net}” does not look like a weight or count. Solids must show weight (g or kg) or number of pieces.`;
+      if (f.ptype === "semi" && !vol && !wt) return `“${f.net}” needs a unit: weight (g or kg) or volume (ml or L).`;
+      return null;
+    },
+    fix: "Write the amount with its unit, e.g. “500ml” for a drink or “250g” for a solid." },
+
+  { id: "drain", title: "Weight without the liquid",
+    applies: (f) => f.drain,
+    test: (f) => f.c_drain ? null : "Foods packed in liquid that is poured away must show the weight of the food without the liquid.",
+    fix: "Add a drained-weight line next to the net content." },
+
+  { id: "multi", title: "Multi-unit pack information",
+    applies: (f) => f.multi,
+    test: (f) => f.c_multi ? null : "Outer packs must show the number of units, the net content of each, and the total. Key dates must be on both outer and inner packs.",
+    fix: "Add all three figures to the outer pack and repeat the expiry or best-before date on each inner pack." },
+
+  { id: "maker", title: "Name and address of manufacturer, packer or importer",
+    applies: () => true,
+    test: (f) => f.c_maker ? null : "Manufacturer, packer, distributor or importer name and address is missing.",
+    fix: "Print the full name and address. Add the head office address too if the factory differs, with a mark that identifies the factory." },
+
+  { id: "dom", title: "Date of manufacture (DD/MM/YYYY)",
+    applies: () => true,
+    test: (f) => {
+      if (!f.dom) return "Date of manufacture is missing.";
+      return parseDMY(f.dom) ? null : `“${f.dom}” is not a valid DD/MM/YYYY date (example: 12/10/2026).`;
+    },
+    fix: "Print it as “Date of Manufacture: DD/MM/YYYY”." },
+
+  { id: "bbd", title: "Best before date (DD/MM/YYYY)",
+    applies: (f) => !f.exempt,
+    test: (f) => {
+      if (!f.bbd) return "Best before date is missing.";
+      const b = parseDMY(f.bbd);
+      if (!b) return `“${f.bbd}” is not a valid DD/MM/YYYY date.`;
+      const d = parseDMY(f.dom);
+      if (d && b <= d) return "The best before date must be later than the date of manufacture.";
+      return null;
+    },
+    fix: "Print it as “Best Before: DD/MM/YYYY”, after the manufacture date." },
+
+  { id: "batch", title: "Batch number",
+    applies: () => true,
+    test: (f) => f.c_batch ? null : "Batch number is missing.",
+    fix: "Give every production batch a unique code and print it on each pack so a recall can trace it." },
+
+  { id: "reg", title: "NAFDAC registration number",
+    applies: () => true,
+    test: (f) => f.reg ? null : "NAFDAC registration number is missing.",
+    fix: "Print the number exactly as on your certificate. Labels are normally submitted with a placeholder and updated once the number is issued." },
+
+  { id: "store", title: "Storage conditions",
+    applies: () => true,
+    test: (f) => f.c_store ? null : "Storage conditions are missing.",
+    fix: "State how to store it, e.g. “Keep refrigerated at 2–5°C” or “Store in a cool, dry place”." },
+
+  { id: "eng", title: "Information in English",
+    applies: () => true,
+    test: (f) => f.c_eng ? null : "Required information must be in English (other languages can be added).",
+    fix: "Make sure every mandatory line appears in English." },
+
+  { id: "dir", title: "Directions for use",
+    applies: () => true,
+    test: (f) => f.c_dir ? null : "Add clear directions for use where the product needs them.",
+    fix: "E.g. “Shake well. Serve chilled.” or “Add to boiling water and stir for 5 minutes”." },
+
+  { id: "nutri", title: "Nutrition information",
+    applies: (f) => !f.single,
+    test: (f) => f.c_nutri ? null : "Foods with more than one ingredient are expected to carry nutrition information.",
+    fix: "Add a nutrition panel (energy, fat, carbohydrate, protein, sodium and so on) based on a lab analysis or a trusted calculation." },
+
+  { id: "bar", title: "Barcode",
+    applies: () => true,
+    test: (f) => f.c_bar ? null : "A barcode carrying traceable product information is expected on the label.",
+    fix: "Obtain a barcode (for example through GS1 Nigeria) and print it on the pack." },
+
+  { id: "frozen", title: "Form of freezing stated",
+    applies: (f) => f.frozen,
+    test: (f) => f.c_frozen ? null : "Frozen foods must state the form of freezing.",
+    fix: "Add the freezing method (e.g. “Quick frozen”) and storage instructions." },
+
+  { id: "irr", title: "Irradiation statement and symbol",
+    applies: (f) => f.irr,
+    test: (f) => f.c_irr ? null : "Irradiated foods need a statement of the treatment and the international irradiation symbol close to the name.",
+    fix: "Place the statement and symbol next to the product name." }
+];
+
+/* ---------- 2. READ THE FORM ---------- */
+function readForm() {
+  const f = {};
+  ["pname","ptype","ingr","net","dom","bbd","reg"].forEach((id) => { f[id] = $(id).value.trim(); });
+  ["single","frozen","irr","multi","drain","exempt",
+   "c_name","c_claims","c_order","c_allergen","c_maker","c_batch","c_store","c_eng",
+   "c_dir","c_nutri","c_bar","c_frozen","c_irr","c_multi","c_drain"].forEach((id) => { f[id] = $(id).checked; });
+  return f;
+}
+
+/* ---------- 3. RUN THE CHECKS ---------- */
+let lastText = "";
+function runChecks() {
+  const f = readForm();
+  const failed = [], passed = [];
+  RULES.filter((r) => r.applies(f)).forEach((r) => {
+    const problem = r.test(f);
+    (problem ? failed : passed).push({ rule: r, problem });
+  });
+  render(f, failed, passed);
+}
+
+/* ---------- 4. DRAW THE RESULTS ---------- */
+function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render(f, failed, passed) {
+  const total = failed.length + passed.length;
+  const pct = Math.round((passed.length / total) * 100);
+  $("scoretxt").textContent = `${passed.length}/${total}`;
+  $("scorebar").style.width = pct + "%";
+
+  let html = "";
+  let text = `Label check${f.pname ? " for " + f.pname : ""}: ${passed.length} of ${total} requirements met.\n\n`;
+
+  if (failed.length) text += "NEEDS ATTENTION\n";
+  failed.forEach(({ rule, problem }) => {
+    html += `<div class="res bad"><span class="tag">Needs attention</span><b>${esc(rule.title)}</b>
+             ${esc(problem)}<small>Fix: ${esc(rule.fix)}</small></div>`;
+    text += `- ${rule.title}: ${problem} Fix: ${rule.fix}\n`;
+  });
+
+  // Gentle reminder when the allergen scan found nothing: a text scan can miss things.
+  if (!f.foundAllergens || !f.foundAllergens.length) {
+    html += `<div class="res note"><span class="tag">Double-check</span><b>Allergens</b>
+             No common allergens were found in the ingredient text, but this scan can miss names. Read your ingredients again.</div>`;
+  }
+
+  if (passed.length) text += "\nLOOKS GOOD\n";
+  passed.forEach(({ rule }) => {
+    html += `<div class="res ok"><span class="tag">Looks good</span><b>${esc(rule.title)}</b></div>`;
+    text += `- ${rule.title}\n`;
+  });
+
+  $("results").innerHTML = html;
+  lastText = text;
+  $("report").hidden = false;
+  $("copymsg").textContent = "";
+  $("report").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------- 5. BUTTONS ---------- */
+$("check").addEventListener("click", runChecks);
+
+$("clear").addEventListener("click", () => {
+  document.querySelectorAll("input[type=text], textarea").forEach((e) => { e.value = ""; });
+  document.querySelectorAll("input[type=checkbox]").forEach((e) => { e.checked = false; });
+  $("ptype").value = "solid";
+  $("report").hidden = true;
+});
+
+// An example with deliberate mistakes: great for showing a client what the tool does.
+$("example").addEventListener("click", () => {
+  $("clear").click();
+  $("pname").value = "Zobo Drink";
+  $("ptype").value = "liquid";
+  $("ingr").value = "Water, hibiscus calyces (zobo), sugar, ginger, cloves, milk powder";
+  $("net").value = "500";                 // mistake: no unit
+  $("dom").value = "12-10-2026";          // mistake: wrong date format
+  $("bbd").value = "12/04/2027";
+  $("reg").value = "";                    // mistake: missing
+  ["c_name","c_order","c_maker","c_store","c_eng","c_dir"].forEach((id) => { $(id).checked = true; });
+  runChecks();
+});
+
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(lastText); $("copymsg").textContent = "Copied."; }
+  catch (e) { $("copymsg").textContent = "Could not copy here. Use Print instead."; }
+});
+$("print").addEventListener("click", () => window.print());
+</script>
+</body>
+</html>
